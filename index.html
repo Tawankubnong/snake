@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MATH GAME — บันไดงู </title>
+  <style>
+    :root{
+      --bg:#0b1020;         /* ดาร์คโหมดโทนคณิต */
+      --panel:#0f1733;
+      --accent:#7cf3ff;
+      --accent2:#8a7dff;
+      --good:#2ee6a6;
+      --bad:#ff5e7a;
+      --grid:#1b2550;
+      --text:#eef2ff;
+      --muted:#bcd0ff;
+      --shadow: 0 10px 30px rgba(0,0,0,.45), 0 0 80px rgba(124,243,255,.08) inset;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Noto Sans Thai, Arial, sans-serif;
+      color:var(--text); background: var(--bg);
+      display:flex; align-items:center; justify-content:center;
+      overflow-x:hidden;
+    }
+
+    /* พื้นหลังลายคณิตศาสตร์แบบ SVG inline */
+    body::before{
+      content:""; position:fixed; inset:0; z-index:-2;
+      background:
+        radial-gradient(1200px 600px at 80% -10%, rgba(138,125,255,.25), transparent 60%),
+        radial-gradient(900px 500px at -10% 100%, rgba(124,243,255,.18), transparent 60%),
+        #0b1020;
+    }
+    body::after{
+      content:""; position:fixed; inset:0; z-index:-1; opacity:.14; pointer-events:none;
+      background-image: url('data:image/svg+xml;utf8,\
+      <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">\
+        <defs>\
+          <filter id="glow"><feGaussianBlur stdDeviation="0.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>\
+        </defs>\
+        <g stroke="#9ecbff" stroke-width="1" fill="none" opacity="0.5" filter="url(%23glow)">\
+          <path d="M20 70h1160M20 150h1160M20 230h1160M20 310h1160M20 390h1160M20 470h1160M20 550h1160M20 630h1160" opacity=".15"/>\
+          <g opacity=".7">\
+            <path d="M120 120c40-60 160-60 200 0"/>\
+            <path d="M380 120c40-60 160-60 200 0"/>\
+            <path d="M640 120c40-60 160-60 200 0"/>\
+          </g>\
+          <g opacity=".65">\
+            <path d="M100 300 q60-60 120 0 t120 0 t120 0"/>\
+            <path d="M760 300 q60-60 120 0 t120 0"/>\
+          </g>\
+          <g opacity=".55">\
+            <path d="M160 500 c80-80 160-80 240 0 S560 580 640 500"/>\
+            <path d="M760 520 c60-60 120-60 180 0"/>\
+          </g>\
+          <g opacity=".75">\
+            <text x="80" y="200" font-size="28" fill="%239ecbff">a%5E2 + b%5E2 = c%5E2</text>\
+            <text x="840" y="220" font-size="26" fill="%239ecbff">%CF%80 %E2%89%88 3.14159</text>\
+            <text x="520" y="620" font-size="24" fill="%239ecbff">%E2%88%9A(49) = 7</text>\
+          </g>\
+        </g>\
+      </svg>');
+      background-size: cover;
+    }
+
+    .app{width:min(1100px, 96vw);}
+
+    /* เฮดเดอร์สไตล์ Roblox login vibe */
+    .hero{position:relative; margin:20px auto 14px; text-align:center;}
+    .logo{
+      font-size: clamp(28px, 5vw, 54px);
+      font-weight: 900; letter-spacing: .06em; text-transform: uppercase;
+      padding: 12px 22px; display:inline-block;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; background-clip:text; color: transparent;
+      text-shadow: 0 0 24px rgba(124,243,255,.25), 0 0 12px rgba(138,125,255,.2);
+      filter: drop-shadow(0 10px 25px rgba(0,0,0,.45));
+    }
+    .logo span{ display:inline-block; transform:skewX(-6deg);}
+    .tagline{color:var(--muted); margin-top:6px; font-size:clamp(12px,2.2vw,16px)}
+
+    .panel{background:linear-gradient(180deg, rgba(16,26,59,.9), rgba(8,12,28,.9));
+      border:1px solid rgba(124,243,255,.18); border-radius:20px; box-shadow:var(--shadow);
+      padding:14px;}
+
+    .start-screen{ display:flex; align-items:center; justify-content:center; padding:22px;}
+    .start-card{ width:min(720px,100%); text-align:center; padding:24px 20px 26px; border-radius:20px; background:rgba(15,23,51,.8); border:1px solid rgba(138,125,255,.25); box-shadow:var(--shadow);}
+
+    .btn{ appearance:none; border:0; border-radius:16px; padding:14px 22px; font-weight:700; font-size:18px; cursor:pointer; color:#071021;
+      background:linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow:0 10px 24px rgba(0,0,0,.35), 0 6px 28px rgba(124,243,255,.25); transition: transform .12s ease, filter .2s ease; }
+    .btn:hover{ transform: translateY(-2px); filter:brightness(1.05)}
+    .btn:active{ transform: translateY(1px) }
+
+    .game{ display:none; gap:14px;}
+    .game.show{ display:grid; grid-template-columns: 1fr 280px; }
+    @media (max-width: 880px){ .game.show{ grid-template-columns: 1fr; } }
+
+    .board-wrap{ position:relative; }
+    .board{ position:relative; width:100%; aspect-ratio: 6 / 3; /* 3 แถว x 6 คอลัมน์ */
+      border-radius:20px; overflow:hidden; background:linear-gradient(180deg, #0c1638, #0a1230);
+      border:1px solid rgba(124,243,255,.18); box-shadow:var(--shadow);
+      display:grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(3, 1fr);
+    }
+    .cell{ position:relative; border:1px solid var(--grid); display:flex; align-items:center; justify-content:center; padding:6px; }
+    .cell .num{ position:absolute; top:6px; left:8px; font-size:12px; color:#a9b8ff; opacity:.9 }
+    .cell .val{ font-weight:800; font-size:clamp(16px, 2.8vw, 24px); }
+    .cell.good .val{ color: var(--good) }
+    .cell.bad .val{ color: var(--bad) }
+    .cell.start { background: linear-gradient(180deg, rgba(46,230,166,.10), transparent); }
+    .cell.finish{ background: linear-gradient(180deg, rgba(138,125,255,.15), transparent); }
+
+    /* โทเคนผู้เล่น */
+    .token{ position:absolute; width: clamp(20px, 3.6vw, 30px); aspect-ratio:1; border-radius:50%;
+      background: radial-gradient(circle at 35% 30%, #fff, #ffd86b 40%, #f8a600 70%, #f57c00 100%);
+      border:2px solid rgba(255,255,255,.8); box-shadow: 0 6px 16px rgba(0,0,0,.45);
+      transform: translate(-50%, -50%); transition: transform .35s ease; z-index:10; }
+
+    /* บันได */
+    .ladder{ position:absolute; pointer-events:none; }
+    .ladder .rail{ stroke:#d9d1ff; stroke-width:6; opacity:.75; }
+    .ladder .rung{ stroke:#d9d1ff; stroke-width:4; opacity:.75; }
+
+    /* งู (SVG) พร้อมแอนิเมชันขยับ */
+    .snake{ position:absolute; inset:0; pointer-events:none; }
+    .snake path.body{ fill:none; stroke:#76ffb2; stroke-width:10; stroke-linecap:round; filter: drop-shadow(0 0 8px rgba(46,230,166,.6)); }
+    .snake path.pattern{ fill:none; stroke:#0b1020; stroke-width:6; stroke-dasharray: 10 10; animation: slide 1.5s linear infinite; }
+    @keyframes slide{ to{ stroke-dashoffset: -20 } }
+    @keyframes wiggle{ 0%,100%{ transform:translateY(0) } 50%{ transform:translateY(-2px) } }
+    .snake{ animation: wiggle 1.2s ease-in-out infinite; }
+
+    /* แผงข้อมูล + ปุ่มทอยลูกเต๋า ด้านขวา */
+    .sidebar{ background:rgba(15,23,51,.8); border:1px solid rgba(124,243,255,.18); border-radius:20px; box-shadow:var(--shadow); padding:16px; }
+    .dice-area{ display:flex; flex-direction:column; align-items:center; gap:12px; margin-top:6px; }
+    .dice{ width:88px; height:88px; border-radius:18px; display:grid; place-items:center; font-weight:900; font-size:38px; color:#071021; background:linear-gradient(135deg,#b1fffb,#8a7dff); box-shadow:0 8px 22px rgba(0,0,0,.45);}
+    .dice.spin{ animation: spin .5s ease }
+    @keyframes spin{ 0%{ transform:rotate(-10deg) scale(.98) } 50%{ transform:rotate(10deg) scale(1.04) } 100%{ transform:rotate(0) scale(1) } }
+
+    .score{ margin-top:12px; font-weight:700; color:var(--muted) }
+    .log{ margin-top:8px; max-height:180px; overflow:auto; font-size:14px; color:#cfe3ff; }
+    .log p{ margin:.3em 0 }
+
+    /* โมดัลคำอธิบายวิธีเล่น */
+    .modal{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,10,30,.55); backdrop-filter: blur(4px); z-index:50; }
+    .modal.show{ display:flex }
+    .modal-card{ width:min(720px,92vw); background:linear-gradient(180deg,#0f1733,#0a1230); border:1px solid rgba(124,243,255,.25); border-radius:20px; padding:18px 18px 22px; box-shadow:var(--shadow) }
+    .modal-card h3{ margin:6px 0 10px; font-size:22px }
+    .modal-card ol{ margin:0 0 8px 20px; }
+
+    .topbar{ display:flex; align-items:center; justify-content:space-between; gap:12px }
+    .chip{ padding:8px 12px; border-radius:999px; background:rgba(124,243,255,.12); border:1px solid rgba(124,243,255,.25); font-size:13px; color:#bdefff }
+
+    .hidden{ display:none }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <div class="logo" aria-label="MATH GAME 2/7"><span>MATH GAME 2/7</span></div>
+      <div class="tagline">มาลองกันคร้าฟเพื่อนๆ</div>
+    </header>
+
+    <!-- START SCREEN -->
+    <section id="start" class="panel start-screen">
+      <div class="start-card">
+        <div style="font-size:14px;color:#bcd0ff;margin-bottom:10px">หัวข้อการศึกษา: <b>คณิตศาสตร์ — นำเสนอmath game</b></div>
+        <h1 style="margin:6px 0 10px">ผลงานชั้นม.2/7 🎮</h1>
+        <p style="margin:0 0 14px;color:#cfe3ff"> กดเริ่มเพื่ออ่านวิธีเล่นได้เลยครับ!</p>
+        <button class="btn" id="btnStart">เริ่มเกม</button>
+      </div>
+    </section>
+
+    <!-- GAME -->
+    <section id="game" class="game">
+      <div class="board-wrap">
+        <div class="board" id="board"></div>
+        <!-- งูแบบ SVG ครอบทั้งบอร์ด ให้ดูขยับได้ -->
+        <svg class="snake" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden="true">
+          <!-- เส้นตัวงูวิ่งจากโซนบนซ้ายไปล่างกลาง -->
+          <path class="body" d="M80 40 C 140 60, 160 20, 220 40 S 320 80, 370 60  440 40, 520 70  520 140, 470 170  420 190, 380 180  340 170, 300 210  260 230, 210 220  160 210, 120 240  90 260, 70 250" />
+          <path class="pattern" d="M80 40 C 140 60, 160 20, 220 40 S 320 80, 370 60  440 40, 520 70  520 140, 470 170  420 190, 380 180  340 170, 300 210  260 230, 210 220  160 210, 120 240  90 260, 70 250" />
+        </svg>
+        <div id="token" class="token" aria-label="ตัวผู้เล่น"></div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="topbar">
+          <div class="chip">จุดหมาย: ถึงช่อง <b>17</b></div>
+          <button id="btnHow" class="btn" style="padding:10px 14px;font-size:14px">วิธีเล่น</button>
+        </div>
+        <div class="dice-area">
+          <div id="dice" class="dice" aria-live="polite">—</div>
+          <button id="btnRoll" class="btn" style="width:100%">ทอยลูกเต๋า ▶</button>
+          <div class="score">ตำแหน่ง: <span id="pos">0</span> /17 • คะแนนรวม: <span id="score">0</span></div>
+          <div class="log" id="log" aria-live="polite"></div>
+        </div>
+      </aside>
+    </section>
+  </div>
+
+  <!-- MODAL วิธีเล่น -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <h3 id="modalTitle">วิธีการเล่น</h3>
+        <button id="btnCloseModal" class="btn" style="padding:8px 12px;font-size:14px">ปิด</button>
+      </div>
+      <ol>
+        <li>ให้เราสุ่มลูกเต๋า</li>
+        <li>ให้เดินบนกระดาน ตามเลขกระดานตามเลขที่เราสุ่มได้</li>
+        <li>หยุดเดินที่เลขใด ก็จะได้คะแนนตามเลขนั้น</li>
+        <li>เมื่อเล่นจบ ให้เอาคะแนนมารวมกัน ใครได้คะแนนเยอะสุดชนะ</li>
+      </ol>
+      <p style="color:#9dc7ff">หมายเหตุ: เกมนี้มีบันไดและงู — ขึ้นบันไดไปข้างหน้า ลงงูกลับหลังนะ!</p>
+    </div>
+  </div>
+
+  <!-- MODAL จบเกม -->
+  <div id="endModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <h3 id="endTitle">จบเกม 🎉</h3>
+        <button id="btnCloseEnd" class="btn" style="padding:8px 12px;font-size:14px">ปิด</button>
+      </div>
+      <div id="endSummary" style="margin:8px 0 14px"></div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap">
+        <button id="btnRestart" class="btn">เริ่มใหม่</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== CONFIG ของบอร์ด 1..17 =====
+    const rows = 3; // 3 แถว
+    const cols = 6; // 6 คอลัมน์ => 18 ช่อง แต่เราจะใช้ถึง 17
+
+    // สร้างค่าบวก/ลบแต่ละช่อง (กำหนดเองให้บาลานซ์สนุก)
+    // index 1..17 เท่านั้น
+    const cellValues = {
+      1:+1, 2:+2, 3:-3, 4:+4, 5:+5, 6:-6,
+      7:-7, 8:+8, 9:-9, 10:+10, 11:+11,
+      12:+12, 13:-13, 14:+14, 15:-15, 16:+16, 17:+17
+    };
+
+    // บันได (ขึ้น): landing -> jumpTo
+    const ladders = {
+      3: 7,  // จาก 3 ขึ้นไป 7
+      8: 12, // จาก 8 ขึ้นไป 12
+      14: 17 // จาก 14 ขึ้นไป 17 (ใกล้เส้นชัย!)
+    };
+
+    // งู (ลง): landing -> fallTo
+    const snakes = {
+      5: 2,
+      11: 6,
+      16: 10
+    };
+
+    // ===== องค์ประกอบ DOM =====
+    const start = document.getElementById('start');
+    const game = document.getElementById('game');
+    const board = document.getElementById('board');
+    const token = document.getElementById('token');
+    const dice = document.getElementById('dice');
+    const btnStart = document.getElementById('btnStart');
+    const btnHow = document.getElementById('btnHow');
+    const btnRoll = document.getElementById('btnRoll');
+    const posEl = document.getElementById('pos');
+    const scoreEl = document.getElementById('score');
+    const logEl = document.getElementById('log');
+
+    const modal = document.getElementById('modal');
+    const btnCloseModal = document.getElementById('btnCloseModal');
+    const endModal = document.getElementById('endModal');
+    const btnCloseEnd = document.getElementById('btnCloseEnd');
+    const btnRestart = document.getElementById('btnRestart');
+    const endSummary = document.getElementById('endSummary');
+
+    // ===== สร้างกระดาน =====
+    const cellRefs = new Map(); // index -> element
+
+    function buildBoard(){
+      board.innerHTML = '';
+      const total = rows*cols; // 18
+      // เราจะจัดเลขแบบงูเลื้อย: แถว1 ไปขวา, แถว2 กลับซ้าย, แถว3 ไปขวา
+      let number = 1;
+      for(let r=rows; r>=1; r--){ // นับจากล่างขึ้นบนเพื่อให้ 1 เริ่มซ้ายล่าง
+        const isOddRowFromBottom = ((rows - r + 1) % 2 === 1); // แถวล่างเป็นคี่
+        const colIndices = [...Array(cols)].map((_,i)=>i);
+        if(!isOddRowFromBottom) colIndices.reverse();
+        for(const c of colIndices){
+          const idx = number; number++;
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          if(idx === 1) cell.classList.add('start');
+          if(idx === 17) cell.classList.add('finish');
+          if(idx <= 17){
+            const v = cellValues[idx] || 0;
+            const good = v >= 0; cell.classList.add(good? 'good' : 'bad');
+            cell.innerHTML = `<div class="num">${idx}</div><div class="val">${v >=0 ? '+'+v : v}</div>`;
+          }else{
+            cell.innerHTML = '<div class="num" style="opacity:.35">—</div>';
+          }
+          board.appendChild(cell);
+          cellRefs.set(idx, cell);
+        }
+      }
+      // วาดบันไดแบบ SVG (คร่าวๆตามตำแหน่ง cell)
+      drawLadders();
+    }
+
+    function cellCenter(idx){
+      const cell = cellRefs.get(idx);
+      if(!cell){ // ถ้าเกิน 17 ให้ใช้ 17
+        return cellCenter(17);
+      }
+      const rect = cell.getBoundingClientRect();
+      const parent = board.getBoundingClientRect();
+      return {
+        x: (rect.left - parent.left) + rect.width/2,
+        y: (rect.top - parent.top) + rect.height/2
+      };
+    }
+
+    function placeToken(idx){
+      const {x,y} = cellCenter(Math.max(1, Math.min(17, idx)));
+      token.style.left = x + 'px';
+      token.style.top  = y + 'px';
+    }
+
+    function drawLadders(){
+      // ล้างของเก่า
+      [...board.querySelectorAll('svg.ladder')].forEach(e=>e.remove());
+      const svgNS = 'http://www.w3.org/2000/svg';
+      const svg = (w,h)=>{ const s=document.createElementNS(svgNS,'svg'); s.setAttribute('class','ladder'); s.setAttribute('viewBox',`0 0 ${w} ${h}`); s.setAttribute('preserveAspectRatio','none'); s.style.inset='0'; return s; };
+      const s = svg(600,300);
+      // helper map cell idx -> approx center in svg coords
+      const toSvg = idx=>{
+        const {x,y} = cellCenter(idx);
+        const br = board.getBoundingClientRect();
+        return { sx: x / br.width * 600, sy: y / br.height * 300 };
+      };
+      const group = document.createElementNS(svgNS,'g');
+      // วาดทุกบันได
+      for(const [from,to] of Object.entries(ladders)){
+        const a = toSvg(+from), b = toSvg(+to);
+        const rail1 = document.createElementNS(svgNS,'line');
+        const rail2 = document.createElementNS(svgNS,'line');
+        rail1.setAttribute('x1', a.sx-10); rail1.setAttribute('y1', a.sy);
+        rail1.setAttribute('x2', b.sx-10); rail1.setAttribute('y2', b.sy);
+        rail2.setAttribute('x1', a.sx+10); rail2.setAttribute('y1', a.sy);
+        rail2.setAttribute('x2', b.sx+10); rail2.setAttribute('y2', b.sy);
+        rail1.setAttribute('class','rail'); rail2.setAttribute('class','rail');
+        group.appendChild(rail1); group.appendChild(rail2);
+        // คานขั้นบันได
+        const steps = 4;
+        for(let i=1;i<steps;i++){
+          const t = i/steps;
+          const x1 = a.sx + (b.sx - a.sx)*t - 10;
+          const y1 = a.sy + (b.sy - a.sy)*t;
+          const x2 = x1 + 20;
+          const y2 = y1;
+          const rung = document.createElementNS(svgNS,'line');
+          rung.setAttribute('x1',x1); rung.setAttribute('y1',y1);
+          rung.setAttribute('x2',x2); rung.setAttribute('y2',y2);
+          rung.setAttribute('class','rung');
+          group.appendChild(rung);
+        }
+      }
+      s.appendChild(group);
+      board.appendChild(s);
+    }
+
+    // ===== สถานะเกม =====
+    let pos = 0; // เริ่มนอกบอร์ด (ก่อนช่อง 1)
+    let score = 0;
+    let finished = false;
+    const history = [];
+
+    function log(msg){
+      const p = document.createElement('p'); p.textContent = msg; logEl.prepend(p);
+    }
+
+    function updateHUD(){ posEl.textContent = pos; scoreEl.textContent = score; }
+
+    function rollDice(){
+      if(finished) return;
+      dice.classList.add('spin');
+      setTimeout(()=>dice.classList.remove('spin'), 500);
+      const n = Math.floor(Math.random()*6)+1;
+      dice.textContent = n;
+      move(n);
+    }
+
+    function move(steps){
+      const startPos = pos;
+      pos += steps;
+      if(pos > 17) pos = 17; // จบถ้าเกิน
+      animateToken(startPos, pos);
+      // หลังย้ายเสร็จ คิดคะแนน + เช็คบันได/งู
+      setTimeout(()=>{
+        if(pos >= 1){ score += (cellValues[pos]||0); log(`หยุดที่ช่อง ${pos} ได้ ${(cellValues[pos]||0) >= 0 ? '+' : ''}${cellValues[pos]||0} คะแนน`); }
+        // บันได
+        if(ladders[pos]){ const to = ladders[pos]; log(`ขึ้นบันได 🚀 จาก ${pos} ไป ${to}`); pos = to; animateToken(startPos, pos, true); }
+        // งู
+        else if(snakes[pos]){ const to = snakes[pos]; log(`โดนงู 🐍 จาก ${pos} ลงมา ${to}`); pos = to; animateToken(startPos, pos, true); }
+        updateHUD();
+        if(pos >= 17){ endGame(); }
+      }, 380);
+    }
+
+    function animateToken(from, to, quick=false){
+      const {x,y} = cellCenter(Math.max(1, Math.min(17, to)));
+      token.style.transitionDuration = quick ? '.28s' : '.35s';
+      token.style.left = x + 'px';
+      token.style.top  = y + 'px';
+    }
+
+    function endGame(){
+      finished = true;
+      btnRoll.disabled = true;
+      setTimeout(()=>{
+        endSummary.innerHTML = `<p>ถึงช่อง <b>17</b> เรียบร้อย!</p><p>คะแนนรวมของคุณ: <b style="color:var(--accent)">${score}</b></p>`;
+        endModal.classList.add('show');
+      }, 420);
+    }
+
+    function reset(){
+      pos = 0; score = 0; finished = false; logEl.innerHTML = ''; dice.textContent = '—'; btnRoll.disabled = false; updateHUD();
+      placeToken(1); // วางไว้ที่ช่องแรกเพื่อให้เห็น
+      animateToken(1,1);
+    }
+
+    // ===== อีเวนต์ UI =====
+    btnStart.addEventListener('click', ()=>{ start.style.display='none'; game.classList.add('show'); modal.classList.add('show'); buildBoard(); setTimeout(()=>{ placeToken(1); }, 20); reset(); });
+    btnHow.addEventListener('click', ()=> modal.classList.add('show'));
+    btnCloseModal.addEventListener('click', ()=> modal.classList.remove('show'));
+    btnRoll.addEventListener('click', rollDice);
+    btnCloseEnd.addEventListener('click', ()=> endModal.classList.remove('show'));
+    btnRestart.addEventListener('click', ()=>{ endModal.classList.remove('show'); reset(); });
+
+    // ปรับขนาดแล้ววาดบันไดใหม่ เพื่อความตรงตำแหน่ง
+    window.addEventListener('resize', ()=>{ if(board.children.length) { drawLadders(); placeToken(pos || 1); } });
+  </script>
+</body>
+</html>
